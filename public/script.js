@@ -1,3 +1,4 @@
+"use strict";
 
 const homeScreen = document.getElementById("homeScreen");
 const phoneScreen = document.getElementById("phoneScreen");
@@ -80,10 +81,7 @@ contactForm.addEventListener("submit", async event => {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        phone,
-        consent: true
-      })
+      body: JSON.stringify({ phone })
     });
 
     const result = await response.json();
