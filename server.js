@@ -1,3 +1,4 @@
+
 try {
   process.loadEnvFile();
 } catch (error) {
@@ -53,14 +54,12 @@ async function processQueue() {
   try {
     while (true) {
       const contact = db
-        .prepare(
-          `
-        SELECT * FROM contacts
-        WHERE next_attempt_at <= ?
-        ORDER BY id ASC
-        LIMIT 1
-      `,
-        )
+        .prepare(`
+          SELECT * FROM contacts
+          WHERE next_attempt_at <= ?
+          ORDER BY id ASC
+          LIMIT 1
+        `)
         .get(Date.now());
 
       if (!contact) break;
@@ -86,7 +85,7 @@ async function processQueue() {
               text: "📩 شماره با موفقیت دریافت شد:\n" + contact.phone,
             }),
             signal: AbortSignal.timeout(15000),
-          },
+          }
         );
 
         const result = await response.json();
@@ -99,6 +98,7 @@ async function processQueue() {
         db.prepare("DELETE FROM contacts WHERE id = ?").run(contact.id);
 
         console.log("A queued message was sent successfully.");
+
       } catch (error) {
         // ارسال ناموفق؛ ذخیره برای تلاش مجدد
         const attempts = contact.attempts + 1;
@@ -106,21 +106,20 @@ async function processQueue() {
         // فاصله تلاش مجدد: ۳۰ ثانیه تا حداکثر ۱۵ دقیقه
         const delay = Math.min(
           30000 * Math.pow(2, attempts - 1),
-          15 * 60 * 1000,
+          15 * 60 * 1000
         );
 
-        db.prepare(
-          `
+        db.prepare(`
           UPDATE contacts
           SET attempts = ?, next_attempt_at = ?
           WHERE id = ?
-        `,
-        ).run(attempts, Date.now() + delay, contact.id);
+        `).run(attempts, Date.now() + delay, contact.id);
 
         console.log("Telegram unavailable. Message saved for retry.");
         break;
       }
     }
+
   } finally {
     processingQueue = false;
   }
@@ -137,15 +136,9 @@ app.get("/api/status", (req, res) => {
 // دریافت و ذخیره شماره
 app.post("/api/contact", (req, res) => {
   try {
-    const { phone, consent } = req.body || {};
+    const { phone } = req.body || {};
 
-    if (consent !== true) {
-      return res.status(400).json({
-        success: false,
-        message: "رضایت ثبت نشده است.",
-      });
-    }
-
+    // بررسی نوع شماره
     if (typeof phone !== "string") {
       return res.status(400).json({
         success: false,
@@ -153,8 +146,10 @@ app.post("/api/contact", (req, res) => {
       });
     }
 
+    // تبدیل اعداد و پاک‌سازی شماره
     const cleanPhone = normalizePhone(phone);
 
+    // اعتبارسنجی شماره موبایل
     if (!/^09\d{9}$/.test(cleanPhone)) {
       return res.status(400).json({
         success: false,
@@ -162,24 +157,32 @@ app.post("/api/contact", (req, res) => {
       });
     }
 
-    // ابتدا ذخیره دائمی شماره
-    db.prepare(
-      `
-      INSERT INTO contacts (phone, created_at, attempts, next_attempt_at)
+    // ذخیره شماره پس از ارسال آگاهانه فرم توسط کاربر
+    db.prepare(`
+      INSERT INTO contacts (
+        phone,
+        created_at,
+        attempts,
+        next_attempt_at
+      )
       VALUES (?, ?, 0, ?)
-    `,
-    ).run(cleanPhone, new Date().toISOString(), Date.now());
+    `).run(
+      cleanPhone,
+      new Date().toISOString(),
+      Date.now()
+    );
 
     // شروع ارسال در پس‌زمینه
     processQueue().catch((error) => {
       console.error("Queue error:", error.message);
     });
 
-    // تأیید فقط پس از ذخیره موفق
+    // تأیید پس از ذخیره موفق
     return res.status(202).json({
       success: true,
       message: "اطلاعات با موفقیت ثبت شد.",
     });
+
   } catch (error) {
     console.error("Database error:", error.message);
 

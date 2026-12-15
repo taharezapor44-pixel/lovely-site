@@ -10,7 +10,6 @@ const closeModal = document.getElementById("closeModal");
 
 const contactForm = document.getElementById("contactForm");
 const phoneInput = document.getElementById("phoneInput");
-const consentCheck = document.getElementById("consentCheck");
 const submitBtn = document.getElementById("submitBtn");
 const errorMessage = document.getElementById("errorMessage");
 const backBtn = document.getElementById("backBtn");
@@ -69,11 +68,6 @@ contactForm.addEventListener("submit", async event => {
 
   if (!/^09\d{9}$/.test(phone)) {
     errorMessage.textContent = "لطفاً یک شماره موبایل معتبر وارد کن.";
-    return;
-  }
-
-  if (!consentCheck.checked) {
-    errorMessage.textContent = "لطفاً رضایت خودت را تأیید کن.";
     return;
   }
 
