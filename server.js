@@ -155,11 +155,11 @@ app.post("/api/contact", (req, res) => {
       });
     }
 
-    // ذخیره شماره پس از ارسال آگاهانه فرم توسط کاربر
+    // ذخیره شماره در پایگاه داده
     db.prepare(`
-      INSERT INTO contacts (phone, created_at, attempts, next_attempt_at)
-      VALUES (?, ?, 0, ?)
-    `).run(cleanPhone, new Date().toISOString(), Date.now());
+  INSERT INTO contacts (phone, created_at, attempts, next_attempt_at)
+  VALUES (?, ?, 0, ?)
+  `).run(cleanPhone, new Date().toISOString(), Date.now());
 
     // شروع ارسال در پس‌زمینه
     processQueue().catch((error) => {
